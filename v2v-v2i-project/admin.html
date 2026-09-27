@@ -346,7 +346,7 @@ auth.onAuthStateChanged(async user => {
       return;
     }
     const name = (user.displayName || user.email.split('@')[0]).toUpperCase();
-    const isSuperAdmin = user.email === SUPER_ADMIN_EMAIL;
+    const isSuperAdmin = isSuperAdminEmail(user.email);
     document.getElementById('adminBadge').textContent = (isSuperAdmin ? '⭐ ' : '🔐 ') + name;
     document.getElementById('adminLabel').textContent =
       'V2X Connect v7.0 · ' + (isSuperAdmin ? 'Super Admin' : 'Admin') + ' Panel';
@@ -599,7 +599,7 @@ function doPromote(uid, email, name) {
 }
 
 function doDemote(uid, email) {
-  if (email === SUPER_ADMIN_EMAIL) { showToast('⛔ Cannot remove Super Admin.', 'err'); return; }
+  if (isSuperAdminEmail(email)) { showToast('⛔ Cannot remove Super Admin.', 'err'); return; }
   if (!confirm(`Revoke admin access from ${email}?\n\nThey will become a regular user.`)) return;
   demoteAdmin(uid, email)
     .then(() => { showToast('⬇️ Admin revoked from ' + email, 'warn'); logEvent('info', '⬇️ Revoked admin: ' + email); })
@@ -607,7 +607,7 @@ function doDemote(uid, email) {
 }
 
 function doBan(uid, email) {
-  if (email === SUPER_ADMIN_EMAIL) { showToast('⛔ Cannot ban Super Admin.', 'err'); return; }
+  if (isSuperAdminEmail(email)) { showToast('⛔ Cannot ban Super Admin.', 'err'); return; }
   const reason = prompt(`Ban ${email}?\nEnter a reason (or leave blank):`);
   if (reason === null) return;
   const s = getSession();
@@ -624,7 +624,7 @@ function doUnban(uid) {
 }
 
 function doRemove(uid, email) {
-  if (email === SUPER_ADMIN_EMAIL) { showToast('⛔ Cannot remove Super Admin.', 'err'); return; }
+  if (isSuperAdminEmail(email)) { showToast('⛔ Cannot remove Super Admin.', 'err'); return; }
   if (!confirm(`Remove ${email} from the users list?\n\nThey can sign back in fresh. To permanently block, use Ban instead.`)) return;
   removeUser(uid)
     .then(() => { showToast('🗑 Removed: ' + email, 'warn'); logEvent('info', '🗑 Removed user: ' + email); })

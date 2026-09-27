@@ -95,7 +95,7 @@ class V2XAdminManager {
    * Remove admin access from user
    */
   async demoteUser(uid, email) {
-    if (email === SUPER_ADMIN_EMAIL) {
+    if (isSuperAdminEmail(email)) {
       throw new Error('Cannot demote Super Admin');
     }
     return this.db.ref('v4/admins/' + uid).remove();
@@ -106,7 +106,7 @@ class V2XAdminManager {
    * Ban a user from signing in
    */
   async banUser(uid, email, reason, bannedByUid) {
-    if (email === SUPER_ADMIN_EMAIL) {
+    if (isSuperAdminEmail(email)) {
       throw new Error('Cannot ban Super Admin');
     }
 

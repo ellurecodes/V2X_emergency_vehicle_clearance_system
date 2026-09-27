@@ -4,7 +4,6 @@
 //  Project: v2v-v2i-project
 // ================================================================
 
-// ── FIREBASE INITIALIZATION ────────────────────────────────────
 const firebaseConfig = {
   apiKey:            "AIzaSyDrjgoE9ygZ7LDU3A4i8jamjHTLHnzc-n4",
   authDomain:        "v2v-v2i-project.firebaseapp.com",
@@ -33,7 +32,15 @@ const auth = firebase.auth();
 //  USERS  : stored in /v4/users/{uid}
 //    { email, name, photo, role, status, lastSeen, joinedAt }
 // ================================================================
-const SUPER_ADMIN_EMAIL = 'vishal797577@gmail.com'; // ← your Gmail
+// Super Admins — add any email here to grant permanent super admin access
+const SUPER_ADMIN_EMAILS = [
+  'vishal797577@gmail.com',
+  'ayushkbhat11@gmail.com',
+];
+// Legacy single-value alias (keeps older code that reads this variable working)
+const SUPER_ADMIN_EMAIL = SUPER_ADMIN_EMAILS[0];
+/** Returns true if the given email is any super admin */
+function isSuperAdminEmail(email) { return SUPER_ADMIN_EMAILS.includes(email); }
 
 // Demo fallback (works even without Firebase Auth configured)
 const FALLBACK_ADMIN = { user: 'admin', pass: 'V2X@2024' };
@@ -120,7 +127,7 @@ function registerUser(firebaseUser) {
  * write them in with isSuperAdmin: true. Safe to call on every login.
  */
 function seedSuperAdmin(firebaseUser) {
-  if (!firebaseUser || firebaseUser.email !== SUPER_ADMIN_EMAIL) return;
+  if (!firebaseUser || !isSuperAdminEmail(firebaseUser.email)) return;
   db.ref('v4/admins/' + firebaseUser.uid).once('value', snap => {
     if (!snap.exists()) {
       db.ref('v4/admins/' + firebaseUser.uid).set({
@@ -153,7 +160,7 @@ function promoteToAdmin(uid, email, name, addedByUid) {
  * Removes admin access. Cannot demote super admin.
  */
 function demoteAdmin(uid, email) {
-  if (email === SUPER_ADMIN_EMAIL) {
+  if (isSuperAdminEmail(email)) {
     alert('⛔ Cannot remove Super Admin access.');
     return Promise.reject('Cannot demote super admin');
   }
@@ -165,7 +172,7 @@ function demoteAdmin(uid, email) {
  * Bans a user from signing in. Adds to /v4/banned.
  */
 function banUser(uid, email, reason, bannedByUid) {
-  if (email === SUPER_ADMIN_EMAIL) {
+  if (isSuperAdminEmail(email)) {
     alert('⛔ Cannot ban the Super Admin.');
     return Promise.reject('Cannot ban super admin');
   }

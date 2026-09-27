@@ -566,6 +566,13 @@ body{
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
+// Safety fallback — in case cached firebase-config.js doesn't have isSuperAdminEmail yet
+if (typeof isSuperAdminEmail !== 'function') {
+  const _SUPER_ADMIN_EMAILS = ['vishal797577@gmail.com', 'ayushkbhat11@gmail.com'];
+  window.isSuperAdminEmail = function(email) { return _SUPER_ADMIN_EMAILS.includes(email); };
+}
+</script>
+<script>
 
 // ── PARTICLES ────────────────────────────────────────────────
 (function(){
@@ -615,7 +622,11 @@ auth.getRedirectResult().then(result=>{
 
 auth.onAuthStateChanged(user=>{
   hideLoader();
-  if(user&&!handledByPopup){completeGoogleSignIn(user,false);}
+  if(user&&!handledByPopup){
+    // Seed super admins and redirect ALL signed-in users
+    if(isSuperAdminEmail(user.email)) seedSuperAdmin(user);
+    completeGoogleSignIn(user, true); // always redirect — popup flag prevents double-fire
+  }
   else if(!user){
     const s=getSession();
     if(s.user)showAlreadyIn(s);
@@ -626,7 +637,7 @@ auth.onAuthStateChanged(user=>{
 // ── COMPLETE GOOGLE SIGN-IN ───────────────────────────────────
 async function completeGoogleSignIn(user,shouldRedirect){
   const name=user.displayName||user.email.split('@')[0];
-  const isSuperAdmin=(user.email===SUPER_ADMIN_EMAIL);
+  const isSuperAdmin=isSuperAdminEmail(user.email);
   registerUser(user).catch(()=>{});
   if(isSuperAdmin)seedSuperAdmin(user);
   let isAdmin=isSuperAdmin;
@@ -644,7 +655,7 @@ function showAlreadyIn(s){
   const txt=document.getElementById('alreadyTxt');
   const goBtn=document.getElementById('alreadyGoBtn');
   if(s.isAdmin){
-    txt.textContent='🔐 Admin: '+s.user+(s.email===SUPER_ADMIN_EMAIL?' ⭐ Super Admin':'');
+    txt.textContent='🔐 Admin: '+s.user+(isSuperAdminEmail(s.email)?' ⭐ Super Admin':'');
     goBtn.href='control.html';goBtn.textContent='Open Dashboard →';
   } else {
     txt.textContent='Signed in as: '+s.user+(s.role?' · '+s.role:' · No role assigned');
